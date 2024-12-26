@@ -4,16 +4,17 @@
 > or trading applications used in investment banks or HFT firms.
 > Various open-source projects like Disruptor, Aeron, Sequencer, Chronicle etc. are discussed.
 
+![LowLatencyJava](LowLatencyJava.PNG)
+
 ## Table of contents
 
 1. [Introduction to low latency and high performance](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-1-introduction-to-low-latency-and-high-performance)
-    - [Back-Of-The-Envelope Estimation](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-1-introduction-to-low-latency-and-high-performance)
-    - [Latency Numbers](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-1-introduction-to-low-latency-and-high-performance)
-    - [Availability Numbers](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-1-introduction-to-low-latency-and-high-performance)
-2. Performance Benchmarking using JMH
-3. Introduction to Disruptor
-4. Introduction to Aeron
-5. Introduction to Chronicle
+    - [Back-Of-The-Envelope Estimation](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#back-of-the-envelope-estimation)
+    - [Performance Benchmarking using JMH](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#performance-benchmarking-using-jmh)
+2. [Sequencers](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-2-sequencers)
+3. [Introduction to Disruptor](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-3-introduction-to-disruptor)
+4. [Introduction to Aeron](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-4-introduction-to-aeron)
+5. [Introduction to Chronicle](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-5-introduction-to-chronicle)
 
 ---
 
@@ -45,6 +46,54 @@ aims to handle as many requests as possible within the same amount of time.
 - Types of Roadways are **bandwidth**
 - Number of Vehicles traveling is **throughput**
 
+Building a low latency-oriented service in Java is indeed challenging and has faced a lot of criticism.
+
+For example, garbage collection (GC) typically consumes `2` to `4` or more CPU cores and can account for `20%` to `40%`
+of performance overhead.
+
+Despite these challenges, there has been an increase in the use of Java for building low latency services recently.
+
+This is largely due to significant improvements in Java itself, including advancements in garbage collection (GC) and
+other critical areas.
+
+For example, if we want to get a commercial product, we can go with `Azul’s C4` **(Continuously Concurrent Compacting
+Collector)** which is renowned for its pause-less GC, and allows concurrent garbage collection throughout the entire gc
+process, eliminating the notorious **‘stop the world’** gc pauses.
+
+Or, we can go with `OpenJDK with ZGC` if looking for open source product.
+
+Other open source frameworks / libraries which are used to build HFT systems:
+
+- **LMAX Disruptor**
+
+A high-performance inter-thread messaging library which uses a **ring buffer** to pass data between threads, which
+eliminates the need for traditional locking mechanisms and reduces latency.
+
+- **Aeron**
+
+A multi-language library maintained by Adaptive Financial Consulting, designed for efficient UDP messaging between
+applications.
+
+- **OpenHFT Chronicle Queue/Map, etc**
+
+Collection of software products like Chronicle Queue, Chronicle Map, Chronicle FIX, Chronicle Matching Engine, etc.
+managed by OpenHFT.
+
+**Summary**
+
+Examining several frameworks related to low latency reveals that they are implemented and operated in a manner quite
+different from general-purpose frameworks.
+
+Low latency frameworks are tailored for performance-critical applications where every microsecond counts.
+
+They sacrifice some of the ease of use and flexibility found in general-purpose frameworks to achieve their performance
+goals.
+
+Even though the language is the same **‘Java’**, low latency frameworks and applications differ significantly from
+typical enterprise Java programs.
+
+They require meticulous attention to detail in coding and extensive testing to ensure optimal performance.
+
 ### Back-Of-The-Envelope Estimation
 
 Back-Of-The-Envelope calculations are estimates we create using a combination of thought experiments and common
@@ -69,7 +118,7 @@ An ASCII character uses `1 byte` of memory.
 | zettabyte (ZB) | 10^21       | 2^70       |
 | yottabyte (YB) | 10^24       | 2^80       |
 
-### Latency numbers
+**_Latency numbers_**
 
 Google researchers did some benchmarking in year 2010 for the following latency numbers.
 
@@ -97,7 +146,7 @@ Google researchers did some benchmarking in year 2010 for the following latency 
 - Compress data before sending it over the internet if possible
 - Data centers are usually in different regions, and it takes time to send data between them
 
-### Availability numbers
+**_Availability numbers_**
 
 High availability is the ability of a system to be continuously operational for a desirably long period of time.
 
@@ -118,9 +167,132 @@ A **service level agreement (SLA)** is an agreement between the service provider
 | 99.999%        | 864 milliseconds   | 6.05 seconds        | 26.30 seconds      | 5.26 minutes      |
 | 99.9999%       | 86.40 milliseconds | 604.80 milliseconds | 2.63 seconds       | 31.56 seconds     |
 
+### Performance Benchmarking using JMH
+
+**Java Microbenchmark Harness (JMH)** is a Java harness for building, running, and analyzing nano/micro/milli/macro
+benchmarks written in Java and other languages targeting the JVM.
+
+**Micro-benchmarking** is a focused approach in performance testing where specific, small units of code are measured for
+their execution time or memory usage.
+
+This contrasts with traditional performance testing, which often examines the overall performance of a software system
+or large components of it.
+
+Micro-benchmarking is particularly useful in identifying performance bottlenecks in critical sections of the code, such
+as algorithms, individual methods, or specific functions.
+
+JMH handles the intricacies of the Java runtime, including JIT compilation and warm-up, to provide accurate and reliable
+benchmarking results.
+
+It is a response to the need for an accurate way to measure the performance of small pieces of Java code in the face of
+the JVM’s complexity and sophistication.
+
+[JMH with parallel streams](https://github.com/backstreetbrogrammer/35_ParallelStreams)
+
 ---
 
-## Chapter 2. Performance Benchmarking using JMH
+## Chapter 2. Sequencers
+
+### Message Bus architecture
+
+Message Bus Architecture is a model that facilitates communication between different software components by using a
+message-oriented communication protocol.
+
+It is based on the principle of **decoupling** different components of a system by using a **message broker** for
+communication.
+
+There are three common types of message bus architecture:
+
+- **Publish-Subscribe**
+
+Messages are sent to a **topic**, and any application or service **subscribed** to that topic will receive the message.
+This type of architecture is useful for scenarios where multiple applications need to receive the same message.
+
+- **Message Queue**
+
+Messages are stored in a **queue** until they can be processed by a recipient. This type of architecture is useful for
+scenarios where messages need to be processed in a specific order or at a specific time.
+
+- **Event-Driven**
+
+Events are generated by applications or components and then sent to other components that have subscribed to receive
+those events. This type of architecture is useful for scenarios where applications need to react to specific events in
+real-time.
+
+Before we learn about **"Sequenced stream"** architecture, let's understand **Lamport scalar clocks** and the **Event
+Sourcing pattern**.
+
+**Lamport scalar clocks**
+
+The Lamport timestamp algorithm is a simple logical clock algorithm used to determine the order of events in a
+distributed computer system.
+
+As different nodes or processes will typically not be perfectly synchronized, this algorithm is used to provide a
+partial ordering of events with minimal overhead.
+
+The algorithm follows some simple rules:
+
+- A process increments its counter before each local event (e.g., message sending event);
+- When a process **sends** a message, it includes its counter value with the message after executing step 1;
+
+```
+# event is known
+time = time + 1;
+
+# event happens
+send(message, time);
+```
+
+- On **receiving** a message, the counter of the recipient is updated, if necessary, to the greater of its current
+  counter and the timestamp in the received message. The counter is then incremented by 1 before the message is
+  considered received.
+
+```
+(message, timestamp) = receive();
+
+time = max(timestamp, time) + 1;
+```
+
+**Event Sourcing pattern**
+
+Event Sourcing ensures that all changes to application state are stored as a sequence of events.
+
+Not just can we query these events, we can also use the event log to reconstruct past states, and as a foundation to
+automatically adjust the state to cope with retroactive changes.
+
+The fundamental idea of Event Sourcing is that of ensuring every change to the state of an application is captured in an
+event object.
+
+And that these event objects are themselves stored in the sequence they were applied for the same lifetime as the
+application state itself.
+
+### "Sequenced stream" architecture
+
+In designing low latency trading systems, this is a very popular architectural pattern.
+
+It combines **Lamport scalar clocks** and the **Event Sourcing pattern** to create a distributed system where all nodes
+can have a perfectly synchronized state by virtue of having processed identical inputs in identical order.
+
+Every input into the system is assigned a **globally unique monotonic sequence number** and timestamp by a central
+component known as a **_sequencer_**.
+
+This sequenced stream of events is disseminated to the nodes/applications in the system, which only operate on these
+sequenced inputs, and never on any other external inputs that have not been sequenced.
+
+Any **outputs** from the applications must also first be sequenced before they can be consumed by other applications or
+the external world.
+
+Since all nodes in the distributed system are presented with the exact same sequence of events, it is relatively
+straight-forward for them to arrive at the same logical state after each event, without incurring any overhead or issues
+related to inter-node communication.
+
+The **core sequencer** is a single-threaded application using a **selector** to receive unsequenced messages from
+the various trading system resource applications.
+
+These messages are validated, acted upon within the core sequencer to update state if necessary and then contributed
+as sequenced messages to be consumed by the system applications.
+
+
 
 ---
 
@@ -137,3 +309,8 @@ A **service level agreement (SLA)** is an agreement between the service provider
 ## Chapter 5. Introduction to Chronicle
 
 [Chronicle Repo](https://github.com/backstreetbrogrammer/03_UseChronicleApiEffectively)
+
+---
+
+
+
