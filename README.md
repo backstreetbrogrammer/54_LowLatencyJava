@@ -12,6 +12,8 @@
     - [Back-Of-The-Envelope Estimation](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#back-of-the-envelope-estimation)
     - [Performance Benchmarking using JMH](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#performance-benchmarking-using-jmh)
 2. [Sequencers](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-2-sequencers)
+    - [Message Bus architecture](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#message-bus-architecture)
+    - [Sequenced stream architecture](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#sequenced-stream-architecture)
 3. [Introduction to Disruptor](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-3-introduction-to-disruptor)
 4. [Introduction to Aeron](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-4-introduction-to-aeron)
 5. [Introduction to Chronicle](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-5-introduction-to-chronicle)
@@ -266,7 +268,7 @@ event object.
 And that these event objects are themselves stored in the sequence they were applied for the same lifetime as the
 application state itself.
 
-### "Sequenced stream" architecture
+### Sequenced stream architecture
 
 In designing low latency trading systems, this is a very popular architectural pattern.
 
