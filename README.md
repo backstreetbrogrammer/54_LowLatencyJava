@@ -9,6 +9,7 @@
 ## Table of contents
 
 1. [Introduction to low latency and high performance](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-1-introduction-to-low-latency-and-high-performance)
+    - [High Performance Java](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#high-performance-java)
     - [Back-Of-The-Envelope Estimation](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#back-of-the-envelope-estimation)
     - [Performance Benchmarking using JMH](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#performance-benchmarking-using-jmh)
 2. [Sequencers](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-2-sequencers)
@@ -81,7 +82,17 @@ applications.
 Collection of software products like Chronicle Queue, Chronicle Map, Chronicle FIX, Chronicle Matching Engine, etc.
 managed by OpenHFT.
 
-**Summary**
+- **Simple Binary Encoding (SBE)**
+
+We want to use a binary encoding for our internal communication, and preferably, one that has fields at a fixed position
+for ease of random access.
+
+SBE is blazing fast, supports direct field access, supports versioning, and provides a message processor that can
+generate Java encoder/decoder classes.
+
+We will also look at `Cap’n Proto` or `Flatbuffers` and compare the performance with `SBE`.
+
+### High Performance Java
 
 Examining several frameworks related to low latency reveals that they are implemented and operated in a manner quite
 different from general-purpose frameworks.
@@ -95,6 +106,58 @@ Even though the language is the same **‘Java’**, low latency frameworks and 
 typical enterprise Java programs.
 
 They require meticulous attention to detail in coding and extensive testing to ensure optimal performance.
+
+- **Avoid standard Java collections**
+
+Most standard Java collections use a companion `Entry` or `Node` object, that is created and destroyed as items are
+added/removed.
+
+Also, every iteration through these collections creates a new `Iterator` object, which contributes to garbage.
+
+Lastly, when used with primitive data types (e.g., a map of `long` → `Object`), garbage will be produced with almost
+every operation due to boxing/unboxing.
+
+When possible, we should use collections from `Agrona` / `fastutil` / `guava`.
+
+- **Use single threads for critical path of code**
+
+Java has perfectly usable concurrency primitives, but keeping things single-threaded is not only safer (no
+synchronization bugs), but also much more performant.
+
+A simple thread-context-switch resulting from a call to `Object.wait()` can cost as much as `20ms` in Linux.
+
+If we must use multiple threads for some reason, we should use a `Disruptor`-based ring buffer to pass messages across
+threads.
+
+- **Avoid garbage collection**
+
+Java is infamous for unpredictable **stop-the-world** garbage collections.
+
+The best way to avoid GC is to not create garbage in the first place.
+
+This topic could fill a book, but the primary ways to do that are:
+
+- Do not create new objects in the critical path of processing. Create all the objects upfront and cache them in object
+  pools.
+- Do not use Java `Strings`. Java Strings are **immutable** objects that are a common source of garbage. We should use
+  pooled custom strings that are based on `java.lang.StringBuilder`
+- Careful about **boxing/unboxing** of primitive types, which can happen when using standard collections or during
+  logging.
+- Consider using **off-heap** memory buffers where appropriate (we can use some utilities available
+  in `chronicle-core`).
+
+- **Write deterministic code**
+
+By deterministic code, we mean that the code should produce the exact same output each time it is presented with a given
+sequenced stream, down to even the timestamps.
+
+This is easier said than done, because it means that the code may not use constructs such as external threads, or
+timers, or even the local system clock.
+
+The very passage of time must be derived from **timestamps** seen on the sequenced stream.
+
+Its technically complex to write deterministic code, e.g., the iteration order of some collections (
+e.g. `java.util.HashMap`) is non-deterministic because it relies on the `hashCode` of the entry keys.
 
 ### Back-Of-The-Envelope Estimation
 
@@ -122,7 +185,7 @@ An ASCII character uses `1 byte` of memory.
 
 **_Latency numbers_**
 
-Google researchers did some benchmarking in year 2010 for the following latency numbers.
+Google researchers did some benchmarking in the year 2010 for the following latency numbers.
 
 | Operation Name                                   | Time                  | 
 |--------------------------------------------------|-----------------------|
@@ -142,6 +205,7 @@ Google researchers did some benchmarking in year 2010 for the following latency 
 
 **Conclusions**
 
+- CPU is fast, but the memory is slow
 - Memory is fast, but the disk is slow
 - Avoid disk seeks if possible
 - Simple compression algorithms are fast
@@ -152,9 +216,9 @@ Google researchers did some benchmarking in year 2010 for the following latency 
 
 High availability is the ability of a system to be continuously operational for a desirably long period of time.
 
-High availability is measured as a percentage, with 100% means a service that has 0 downtime.
+High availability is measured as a percentage, with `100%` means a service that has `0` downtime.
 
-Most services fall between 99% and 100%.
+Most services fall between `99%` and `100%`.
 
 A **service level agreement (SLA)** is an agreement between the service provider and the customer to define the level of
 **uptime** the service will deliver.
@@ -288,13 +352,11 @@ Since all nodes in the distributed system are presented with the exact same sequ
 straight-forward for them to arrive at the same logical state after each event, without incurring any overhead or issues
 related to inter-node communication.
 
-The **core sequencer** is a single-threaded application using a **selector** to receive unsequenced messages from
+The **core sequencer** is a single-threaded application using a **selector** to receive **unsequenced** messages from
 the various trading system resource applications.
 
 These messages are validated, acted upon within the core sequencer to update state if necessary and then contributed
-as sequenced messages to be consumed by the system applications.
-
-
+as **sequenced** messages to be consumed by the system applications.
 
 ---
 
