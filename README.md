@@ -65,33 +65,6 @@ process, eliminating the notorious **‘stop the world’** gc pauses.
 
 Or, we can go with `OpenJDK with ZGC` if looking for open source product.
 
-Other open source frameworks / libraries which are used to build HFT systems:
-
-- **LMAX Disruptor**
-
-A high-performance inter-thread messaging library which uses a **ring buffer** to pass data between threads, which
-eliminates the need for traditional locking mechanisms and reduces latency.
-
-- **Aeron**
-
-A multi-language library maintained by Adaptive Financial Consulting, designed for efficient UDP messaging between
-applications.
-
-- **OpenHFT Chronicle Queue/Map, etc**
-
-Collection of software products like Chronicle Queue, Chronicle Map, Chronicle FIX, Chronicle Matching Engine, etc.
-managed by OpenHFT.
-
-- **Simple Binary Encoding (SBE)**
-
-We want to use a binary encoding for our internal communication, and preferably, one that has fields at a fixed position
-for ease of random access.
-
-SBE is blazing fast, supports direct field access, supports versioning, and provides a message processor that can
-generate Java encoder/decoder classes.
-
-We will also look at `Cap’n Proto` or `Flatbuffers` and compare the performance with `SBE`.
-
 ### High Performance Java
 
 Examining several frameworks related to low latency reveals that they are implemented and operated in a manner quite
@@ -158,6 +131,33 @@ The very passage of time must be derived from **timestamps** seen on the sequenc
 
 Its technically complex to write deterministic code, e.g., the iteration order of some collections (
 e.g. `java.util.HashMap`) is non-deterministic because it relies on the `hashCode` of the entry keys.
+
+Other open source frameworks / libraries which are used to build HFT systems:
+
+- **LMAX Disruptor**
+
+A high-performance inter-thread messaging library which uses a **ring buffer** to pass data between threads, which
+eliminates the need for traditional locking mechanisms and reduces latency.
+
+- **Aeron**
+
+A multi-language library maintained by Adaptive Financial Consulting, designed for efficient UDP messaging between
+applications.
+
+- **OpenHFT Chronicle Queue/Map, etc**
+
+Collection of software products like Chronicle Queue, Chronicle Map, Chronicle FIX, Chronicle Matching Engine, etc.
+managed by OpenHFT.
+
+- **Simple Binary Encoding (SBE)**
+
+We want to use a binary encoding for our internal communication, and preferably, one that has fields at a fixed position
+for ease of random access.
+
+SBE is blazing fast, supports direct field access, supports versioning, and provides a message processor that can
+generate Java encoder/decoder classes.
+
+We will also look at `Cap’n Proto` or `Flatbuffers` and compare the performance with `SBE`.
 
 ### Back-Of-The-Envelope Estimation
 
