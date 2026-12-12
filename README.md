@@ -15,9 +15,12 @@
 2. [Sequencers](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-2-sequencers)
     - [Message Bus architecture](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#message-bus-architecture)
     - [Sequenced stream architecture](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#sequenced-stream-architecture)
-3. [Introduction to Disruptor](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-3-introduction-to-disruptor)
-4. [Introduction to Aeron](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-4-introduction-to-aeron)
-5. [Introduction to Chronicle](https://github.com/backstreetbrogrammer/54_LowLatencyJava?tab=readme-ov-file#chapter-5-introduction-to-chronicle)
+
+---
+
+## Part 2: One Year Interview Preparation Plan
+
+1. [Week 1: Object Layout & Compression]()
 
 ---
 
@@ -116,8 +119,8 @@ This topic could fill a book, but the primary ways to do that are:
   pooled custom strings that are based on `java.lang.StringBuilder`
 - Careful about **boxing/unboxing** of primitive types, which can happen when using standard collections or during
   logging.
-- Consider using **off-heap** memory buffers where appropriate (we can use some utilities available
-  in `chronicle-core`).
+- Consider using **off-heap** memory buffers where appropriate (we can use some utilities available in
+  `chronicle-core`).
 
 - **Write deterministic code**
 
@@ -129,8 +132,8 @@ timers, or even the local system clock.
 
 The very passage of time must be derived from **timestamps** seen on the sequenced stream.
 
-Its technically complex to write deterministic code, e.g., the iteration order of some collections (
-e.g. `java.util.HashMap`) is non-deterministic because it relies on the `hashCode` of the entry keys.
+Its technically complex to write deterministic code, e.g., the iteration order of some collections (e.g.
+`java.util.HashMap`) is non-deterministic because it relies on the `hashCode` of the entry keys.
 
 Other open source frameworks / libraries which are used to build HFT systems:
 
@@ -355,26 +358,101 @@ related to inter-node communication.
 The **core sequencer** is a single-threaded application using a **selector** to receive **unsequenced** messages from
 the various trading system resource applications.
 
-These messages are validated, acted upon within the core sequencer to update state if necessary and then contributed
-as **sequenced** messages to be consumed by the system applications.
+These messages are validated, acted upon within the core sequencer to update state if necessary and then contributed as
+**sequenced** messages to be consumed by the system applications.
 
 ---
 
-## Chapter 3. Introduction to Disruptor
+## Week 1: Object Layout & Compression
 
----
+## Copilot
 
-## Chapter 4. Introduction to Aeron
+Understanding object layout is one of the most important foundations for JVM performance tuning.
 
-[Aeron Repo](https://github.com/backstreetbrogrammer/43_AeronDeepDive)
+Many performance issues around memory footprint, cache locality, GC pressure, and object allocation become much clearer
+once you understand how Java objects are physically represented in memory.
 
---- 
+In this tutorial you'll learn:
 
-## Chapter 5. Introduction to Chronicle
+- What a Java object looks like in memory 
+- Object headers 
+- Mark Word 
+- Klass Word 
+- Compressed OOPs (Ordinary Object Pointers) 
+- Compressed Class Pointers 
+- Field alignment 
+- Padding 
+- Object size calculation 
+- Using JOL (Java Object Layout) to inspect layouts 
+- Practical optimization examples
 
-[Chronicle Repo](https://github.com/backstreetbrogrammer/03_UseChronicleApiEffectively)
+### JVM Object Memory Layout
 
----
+A Java object typically consists of three parts:
 
++-------------------+
+| Object Header     |
++-------------------+
+| Instance Fields   |
++-------------------+
+| Padding           |
++-------------------+
 
+Example:
+
+```java
+class User {
+    int id;
+    long balance;
+    boolean active;
+}
+```
+
+The JVM stores:
+
+```
+Object Header
+id
+balance
+active
+Padding
+```
+
+The actual order may differ because the JVM reorders fields for alignment.
+
+### Object Header
+
+The object header contains metadata about the object.
+
+```
+Header =
+    Mark Word
+    Klass Word
+```
+
+On 64-bit JVMs with compressed pointers enabled:
+
+```
+Mark Word  = 8 bytes
+Klass Word = 4 bytes
+
+Total Header = 12 bytes
+```
+
+Due to alignment, objects are usually rounded to multiples of 8 bytes.
+
+```
+Header = 16 bytes effectively
+```
+
+### Mark Word
+
+The Mark Word stores runtime information.
+
++----------------------+
+| HashCode             |
+| Lock State           |
+| GC Info              |
+| Age                  |
++----------------------+
 
