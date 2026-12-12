@@ -374,22 +374,23 @@ once you understand how Java objects are physically represented in memory.
 
 In this tutorial you'll learn:
 
-- What a Java object looks like in memory 
-- Object headers 
-- Mark Word 
-- Klass Word 
-- Compressed OOPs (Ordinary Object Pointers) 
-- Compressed Class Pointers 
-- Field alignment 
-- Padding 
-- Object size calculation 
-- Using JOL (Java Object Layout) to inspect layouts 
+- What a Java object looks like in memory
+- Object headers
+- Mark Word
+- Klass Word
+- Compressed OOPs (Ordinary Object Pointers)
+- Compressed Class Pointers
+- Field alignment
+- Padding
+- Object size calculation
+- Using JOL (Java Object Layout) to inspect layouts
 - Practical optimization examples
 
 ### JVM Object Memory Layout
 
 A Java object typically consists of three parts:
 
+```
 +-------------------+
 | Object Header     |
 +-------------------+
@@ -397,6 +398,7 @@ A Java object typically consists of three parts:
 +-------------------+
 | Padding           |
 +-------------------+
+```
 
 Example:
 
@@ -449,10 +451,11 @@ Header = 16 bytes effectively
 
 The Mark Word stores runtime information.
 
+```
 +----------------------+
 | HashCode             |
 | Lock State           |
 | GC Info              |
 | Age                  |
 +----------------------+
-
+```
