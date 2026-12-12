@@ -459,3 +459,142 @@ The Mark Word stores runtime information.
 | Age                  |
 +----------------------+
 ```
+
+It occupies: 8 bytes.
+
+```
+63                          0
++----------------------------+
+| hash | age | lock | flags  |
++----------------------------+
+```
+
+The exact layout changes depending on JVM version and locking state.
+
+Information stored:
+
+- Identity hash code
+- Object age
+- Lock state
+- Bias information (older JVMs)
+- GC metadata
+
+**Identity Hash Code Example**
+
+```
+Object obj = new Object();
+
+System.out.println(
+        System.identityHashCode(obj));
+```
+
+After hash code generation, bits inside the Mark Word are modified.
+
+### Klass Word
+
+Every object must know: `Which class created me?`
+
+The Klass Word points to JVM class metadata.
+
+Example:
+
+```
+String s = "hello";
+```
+
+The object contains a pointer to: `java.lang.String metadata`.
+
+Through this pointer JVM can determine:
+
+- Field definitions
+- Method tables
+- Reflection metadata
+- Type information
+
+### Why Compression Exists
+
+A 64-bit pointer requires: 8 bytes.
+
+Without compression: 1 Billion pointers = 8 GB.
+
+With compression: 1 Billion pointers = 4 GB.
+
+Memory savings are enormous.
+
+Therefore, HotSpot introduced: **Compressed OOPs** **(Compressed Ordinary Object Pointers)**
+
+### Compressed OOPs
+
+Suppose JVM heap is: 32 GB.
+
+Instead of storing 64-bit address, JVM stores 32-bit offset and reconstruts the real address.
+
+Formula:
+
+```
+Real Address = Compressed Value << 3
+```
+
+Because objects are 8-byte aligned.
+
+Example:
+
+```
+Stored value = 1000
+
+Actual address = 1000 * 8 = 8000
+```
+
+Thus, 4-byte reference acts like 8-byte reference.
+
+Verify Compression:
+
+```
+java -XX:+PrintFlagsFinal -version | grep UseCompressedOops
+java version "23.0.2" 2025-01-21
+Java(TM) SE Runtime Environment (build 23.0.2+7-58)
+Java HotSpot(TM) 64-Bit Server VM (build 23.0.2+7-58, mixed mode, sharing)
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+```
+
+### Compressed Class Pointers
+
+JVM can also compress: Klass pointers.
+
+Verify Compression:
+
+```
+ava -XX:+PrintFlagsFinal -version | grep ClassPointers
+java version "23.0.2" 2025-01-21
+Java(TM) SE Runtime Environment (build 23.0.2+7-58)
+Java HotSpot(TM) 64-Bit Server VM (build 23.0.2+7-58, mixed mode, sharing)
+     bool UseCompressedClassPointers               = true                           {product lp64_product} {default}
+```
+
+### Object Alignment
+
+Modern HotSpot generally aligns objects to: 8-byte boundaries.
+
+Why?
+
+CPU efficiency.
+
+Example:
+
+```
+Object Size = 13 bytes
+
+Actual size: 16 bytes
+
+Because 13 -> 16.
+```
+
+Alignment rule: `roundUp(size, 8)`
+
+
+
+
+
+
+
+
