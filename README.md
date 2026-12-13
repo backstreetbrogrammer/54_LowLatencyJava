@@ -591,10 +591,284 @@ Because 13 -> 16.
 
 Alignment rule: `roundUp(size, 8)`
 
+### Padding
 
+Padding is unused memory inserted by the JVM.
 
+Example:
 
+```java
+class Example {
+    long a;
+    boolean b;
+}
+```
 
+Memory:
+
+```
+a = 8 bytes
+b = 1 byte
+
+Total = 9 bytes
+```
+
+Alignment requires: `16 bytes`.
+
+Therefore, `7 bytes padding` added.
+
+### Field Alignment
+
+Fields are often rearranged internally.
+
+Consider:
+
+```java
+class BadLayout {
+    boolean a;
+    long b;
+    boolean c;
+}
+```
+
+Naive layout: `1 + 8 + 1`.
+
+Huge padding required.
+
+HotSpot may reorder to reduce wasted space:
+
+```
+long b
+boolean a
+boolean c
+```
+
+Better example:
+
+```java
+class User {
+    long balance;
+    int age;
+    boolean active;
+}
+```
+
+Layout:
+
+```
+balance 8
+age     4
+active  1
+pad     3
+```
+
+Total: `16 bytes fields`.
+
+### JOL (Java Object Layout)
+
+```java
+import org.openjdk.jol.info.ClassLayout;
+
+public class Main {
+
+    static class User {
+        int id;
+        long salary;
+        boolean active;
+    }
+
+    public static void main(String[] args) {
+
+        final User user = new User();
+
+        System.out.println(
+                ClassLayout.parseInstance(user)
+                           .toPrintable());
+    }
+}
+```
+
+Output:
+
+```
+OFF  SZ      TYPE DESCRIPTION               VALUE
+  0   8           (object header: mark)     0x0000000000000001 (non-biasable; age: 0)
+  8   4           (object header: class)    0x01003000
+ 12   4       int User.id                   0
+ 16   8      long User.salary               0
+ 24   1   boolean User.active               false
+ 25   7           (object alignment gap)    
+Instance size: 32 bytes
+Space losses: 0 bytes internal + 7 bytes external = 7 bytes total
+```
+
+**Comparing different field orders**
+
+HotSpot optimises to get minimum padding by reordering instance variables.
+
+```java
+import org.openjdk.jol.info.ClassLayout;
+
+public class Main {
+    static class A {
+        boolean a;
+        long b;
+        boolean c;
+    }
+
+    static class B {
+        long b;
+        boolean a;
+        boolean c;
+    }
+
+    public static void main(final String[] args) {
+        System.out.println(ClassLayout.parseClass(A.class)
+                                      .toPrintable());
+
+        System.out.println(ClassLayout.parseClass(B.class)
+                                      .toPrintable());
+    }
+}
+```
+
+Output:
+
+```
+com.backstreetbrogrammer.week1.copilot.JolMain$A object internals:
+OFF  SZ      TYPE DESCRIPTION               VALUE
+  0   8           (object header: mark)     N/A
+  8   4           (object header: class)    N/A
+ 12   1   boolean A.a                       N/A
+ 13   1   boolean A.c                       N/A
+ 14   2           (alignment/padding gap)   
+ 16   8      long A.b                       N/A
+Instance size: 24 bytes
+Space losses: 2 bytes internal + 0 bytes external = 2 bytes total
+
+com.backstreetbrogrammer.week1.copilot.JolMain$B object internals:
+OFF  SZ      TYPE DESCRIPTION               VALUE
+  0   8           (object header: mark)     N/A
+  8   4           (object header: class)    N/A
+ 12   1   boolean B.a                       N/A
+ 13   1   boolean B.c                       N/A
+ 14   2           (alignment/padding gap)   
+ 16   8      long B.b                       N/A
+Instance size: 24 bytes
+Space losses: 2 bytes internal + 0 bytes external = 2 bytes total
+```
+
+**Arrays Layout**
+
+```
+Header
+Length
+Elements
+```
+
+Example:
+
+```
+System.out.println(
+    ClassLayout.parseInstance(new int[10])
+                                          .toPrintable());
+```
+
+Output:
+
+```
+OFF  SZ   TYPE DESCRIPTION               VALUE
+  0   8        (object header: mark)     0x0000000000000001 (non-biasable; age: 0)
+  8   4        (object header: class)    0x00166058
+ 12   4        (array length)            10
+ 16  40    int [I.<elements>             N/A
+Instance size: 56 bytes
+Space losses: 0 bytes internal + 0 bytes external = 0 bytes total
+```
+
+**Measure Entire Object Graph**
+
+Class layout only shows one object.
+
+Example:
+
+```
+import org.openjdk.jol.info.GraphLayout;
+
+List<String> list = new ArrayList<>();
+
+list.add("A");
+list.add("B");
+
+System.out.println(
+        GraphLayout.parseInstance(list)
+                .toFootprint());
+```
+
+Output:
+
+```
+java.util.ArrayList@378fd1acd footprint:
+     COUNT       AVG       SUM   DESCRIPTION
+         2        24        48   [B
+         1        56        56   [Ljava.lang.Object;
+         2        24        48   java.lang.String
+         1        24        24   java.util.ArrayList
+         6                 176   (total)
+```
+
+**Investigating String Memory**
+
+String layout:
+
+```
+String
+char[] / byte[]
+Header
+Array header
+Data
+```
+
+Example:
+
+```
+String str = "Hello JVM";
+
+System.out.println(
+    GraphLayout.parseInstance(str)
+        .toPrintable());
+```
+
+Output:
+
+```
+java.lang.String@68be2bc2d object externals:
+          ADDRESS       SIZE TYPE             PATH                           VALUE
+        711715198         24 java.lang.String                                (object)
+        7117151b0         32 [B               .value                         [72, 101, 108, 108, 111, 32, 74, 86, 77]
+```
+
+---
+
+## Gemini 1
+
+Every Java object in the HotSpot JVM heap is laid out in three contiguous regions: the Object Header, Instance Data, and
+Alignment Padding.
+
+Because object headers and references repeat across millions of instances, understanding how HotSpot packs fields and
+compresses pointers directly determines heap footprint, cache locality, and garbage collection (GC) frequency.
+
+```
++-------------------+
+| Object Header     |
+|     Mark Word     |
+|     Klass Word    |
++-------------------+
+| Instance Fields   |
++-------------------+
+| Padding           | <---- 8-byte alignment
++-------------------+
+```
 
 
 
